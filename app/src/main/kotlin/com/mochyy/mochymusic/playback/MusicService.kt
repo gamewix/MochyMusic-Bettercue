@@ -252,6 +252,8 @@ import com.mochyy.mochymusic.utils.RecommendationFilter
 import com.mochyy.mochymusic.utils.withoutAi
 import com.mochyy.mochymusic.utils.CoilBitmapLoader
 import com.mochyy.mochymusic.utils.NetworkConnectivityObserver
+import com.mochyy.mochymusic.bettercue.BetterCueQueuePlanner
+import com.mochyy.mochymusic.bettercue.TelemetryCollector
 import com.mochyy.mochymusic.scrobble.ScrobbleTimer
 import com.mochyy.mochymusic.scrobble.Scrobbler
 import com.mochyy.mochymusic.utils.SyncUtils
@@ -374,6 +376,12 @@ class MusicService :
 
     @Inject
     lateinit var serviceSyncEngine: com.mochyy.mochymusic.importer.ServiceSyncEngine
+
+    @Inject
+    lateinit var telemetryCollector: TelemetryCollector
+
+    @Inject
+    lateinit var betterCueQueuePlanner: BetterCueQueuePlanner
 
     // lazy so nobody without a paired device brings up the link
     @Inject
@@ -2996,6 +3004,12 @@ class MusicService :
             seed = player.currentMetadata,
             keep = { items -> items.filter { it.mediaId !in queued && !RecommendationFilter.unwanted(it) && !(hideAi && AiMusicFilter.looksAi(it)) } },
             catalog = ::loadCatalogRadio,
+            betterCue = {
+                betterCueQueuePlanner.planNextBatch(
+                    seed = player.currentMetadata,
+                    keep = { items -> items.filter { it.mediaId !in queued && !RecommendationFilter.unwanted(it) && !(hideAi && AiMusicFilter.looksAi(it)) } },
+                )
+            },
         )
     }
 
@@ -3114,9 +3128,8 @@ class MusicService :
             showBanner(getString(R.string.radio_failed))
             return
         }
-        val currentArtistId = withContext(Dispatchers.Main) {
-            player.currentMetadata?.artists?.firstNotNullOfOrNull { it.id }
-        }
+        val currentMetadata = withContext(Dispatchers.Main) { player.currentMetadata }
+        val currentArtistId = currentMetadata?.artists?.firstNotNullOfOrNull { it.id }
         // the song's own station, the same one youtube music's "start radio" plays, not whatever "up next" happened to be
         val radioQueue = YouTubeQueue(WatchEndpoint(videoId = currentMediaId, playlistId = "RDAMVM$currentMediaId"))
         val hideExplicit = dataStore.get(HideExplicitKey, false)
@@ -3129,11 +3142,26 @@ class MusicService :
             return noVideo.ifEmpty { noExplicit }.distinctBy { it.mediaId }
         }
 
+        // Try BetterCue local recommendation mix first; fall back cleanly to the original station if disabled or cold-start.
         var radioItems = runCatching {
-            withContext(Dispatchers.IO) { radioQueue.getInitialStatus().items }
+            betterCueQueuePlanner.planNextBatch(
+                seed = currentMetadata,
+                keep = { it.cleanRadio() },
+            )
         }.onFailure {
-            Timber.tag(TAG).w(it, "The radio for $currentMediaId didn't load, trying its related songs")
-        }.getOrDefault(emptyList()).cleanRadio()
+            Timber.tag(TAG).w(it, "BetterCue seamless radio failed, falling back to default radio")
+        }.getOrDefault(emptyList())
+        if (radioItems.isNotEmpty()) {
+            moreFrom = EmptyQueue
+        }
+
+        if (radioItems.isEmpty()) {
+            radioItems = runCatching {
+                withContext(Dispatchers.IO) { radioQueue.getInitialStatus().items }
+            }.onFailure {
+                Timber.tag(TAG).w(it, "The radio for $currentMediaId didn't load, trying its related songs")
+            }.getOrDefault(emptyList()).cleanRadio()
+        }
 
         // the radio can succeed with just the seed song, so fall through to related songs and then artist songs
         if (radioItems.isEmpty()) {
@@ -3706,6 +3734,7 @@ class MusicService :
 
         scrobbleTimer.onSongStop()
         playReporter.onSongStop()
+        telemetryCollector.onMediaItemTransition(mediaItem, reason, player.isPlaying, player.duration)
         if (player.playWhenReady && player.playbackState == Player.STATE_READY) {
             scrobbleTimer.onSongStart(player.currentMetadata, player.duration)
             playReporter.onSongStart(player.currentMetadata, player.duration)
@@ -3791,6 +3820,9 @@ class MusicService :
             cancelQualityUpgrade()
             scrobbleTimer.onSongStop()
             playReporter.onSongStop()
+            if (playbackState == Player.STATE_ENDED) {
+                telemetryCollector.onPlaybackEnded()
+            }
         }
     }
 
@@ -3892,6 +3924,7 @@ class MusicService :
         if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
             scrobbleTimer.onPlayingChanged(player.isPlaying, player.currentMetadata, player.duration)
             playReporter.onPlayingChanged(player.isPlaying, player.currentMetadata, player.duration)
+            telemetryCollector.onPlayingChanged(player.isPlaying, player.currentMetadata, player.duration)
             // a pause is often the last thing before the app closes, so save the exact place now instead of waiting for the timed save
             if (!player.isPlaying && player.playbackState == Player.STATE_READY && dataStore.get(PersistentQueueKey, true)) {
                 saveQueueToDisk()
@@ -5432,6 +5465,7 @@ class MusicService :
         discordPresence.update(null)
         // sends the last stretch of the song that was playing while the player can still say where it stopped
         playReporter.onSongStop()
+        telemetryCollector.onServiceStop()
         connectivityObserver.unregister()
         callWatcher.stop()
         abandonAudioFocus()

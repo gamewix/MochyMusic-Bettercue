@@ -82,9 +82,15 @@ fun PlaybackSettingsScreen(navController: NavController) {
         //main playback settings.
         item("listening") {
             SettingsSection(stringResource(R.string.settings_section_listening), (listeningItems() + upNextItems(navController)).matching(query))
-            if (revealRow) PlaybackExtras(navController, query)
+            if (revealRow) {
+                BetterCueSettingsSection(query)
+                PlaybackExtras(navController, query)
+            }
         }
-        if (!revealRow) item("extras") { PlaybackExtras(navController, query) }
+        if (!revealRow) {
+            item("bettercue") { BetterCueSettingsSection(query) }
+            item("extras") { PlaybackExtras(navController, query) }
+        }
         item("footer") { Spacer(Modifier.height(140.dp)) }
     }
 }

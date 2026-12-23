@@ -31,14 +31,24 @@ import timber.log.Timber
 
 object QueueRecommendations {
 
-    /** [keep] drops songs already queued or unwanted; [catalog] is the catalog's own radio, only run when it's the catalog's turn */
+    /**
+     * [keep] drops songs already queued or unwanted; [catalog] is the catalog's own radio, only
+     * run when it's the catalog's turn; [betterCue] optionally runs first for local profiling.
+     */
     suspend fun next(
         context: Context,
         database: MusicDatabase,
         seed: MediaMetadata?,
         keep: (List<MediaItem>) -> List<MediaItem>,
         catalog: suspend () -> List<MediaItem>,
+        betterCue: (suspend () -> List<MediaItem>)? = null,
     ): List<MediaItem> {
+        if (betterCue != null) {
+            val planned = runCatching { betterCue() }
+                .onFailure { Timber.tag(Tag).w(it, "BetterCue planner failed, falling back to default queue sources") }
+                .getOrDefault(emptyList())
+            if (planned.isNotEmpty()) return planned
+        }
         for (source in AppRoutes.queueSources()) {
             val found = runCatching {
                 when (source) {

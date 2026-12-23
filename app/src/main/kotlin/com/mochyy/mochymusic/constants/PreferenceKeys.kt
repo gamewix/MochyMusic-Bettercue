@@ -1547,3 +1547,8 @@ val FontCustomizerConfigKey = stringPreferencesKey("fontCustomizerConfig")
 
 // true = redesigned grid settings layout (default), false = classic list layout
 val SettingsGridViewKey = booleanPreferencesKey("settingsGridView")
+
+// BetterCue local recommendation and discovery engine (100% on-device)
+val BetterCueEnabledKey = booleanPreferencesKey("betterCueEnabled")
+val BetterCueExplorationKey = floatPreferencesKey("betterCueExploration")
+val BetterCuePenalizeEarlySkipsKey = booleanPreferencesKey("betterCuePenalizeEarlySkips")

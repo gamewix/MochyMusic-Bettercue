@@ -7,6 +7,7 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.room.Room
+import com.mochyy.mochymusic.bettercue.ListeningSignalDao
 import com.mochyy.mochymusic.constants.MaxSongCacheSizeKey
 import com.mochyy.mochymusic.db.InternalDatabase
 import com.mochyy.mochymusic.db.MusicDatabase
@@ -39,6 +40,12 @@ object AppModule {
     fun provideDao(
         database: InternalDatabase,
     ) = database.dao
+
+    @Singleton
+    @Provides
+    fun provideListeningSignalDao(
+        database: InternalDatabase,
+    ): ListeningSignalDao = database.listeningSignalDao
 
     @Singleton
     @Provides

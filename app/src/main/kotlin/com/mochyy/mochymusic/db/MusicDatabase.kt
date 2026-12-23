@@ -17,6 +17,8 @@ import androidx.room.migration.Migration
 import androidx.room.withTransaction as roomWithTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
+import com.mochyy.mochymusic.bettercue.ListeningSignalDao
+import com.mochyy.mochymusic.bettercue.ListeningSignalEntity
 import com.mochyy.mochymusic.db.daos.SpeedDialDao
 import com.mochyy.mochymusic.db.entities.AlbumArtistMap
 import com.mochyy.mochymusic.db.entities.AlbumEntity
@@ -61,6 +63,9 @@ class MusicDatabase(
 ) : DatabaseDao by delegate.dao {
     val speedDialDao: SpeedDialDao
         get() = delegate.speedDialDao
+
+    val listeningSignalDao: ListeningSignalDao
+        get() = delegate.listeningSignalDao
 
     // pins an item and evicts the oldest pin first if that would pass the cap, the one place pins are created since the cap only holds with a single entry point
     suspend fun pinToSpeedDial(item: com.mochyy.mochymusic.db.entities.SpeedDialItem) {
@@ -113,7 +118,7 @@ class MusicDatabase(
 }
 
 // bump this with every schema change and add its migration to AllMigrations, the import checks old exports against it too
-const val MusicDatabaseVersion = 51
+const val MusicDatabaseVersion = 52
 
 @Database(
     entities = [
@@ -142,6 +147,7 @@ const val MusicDatabaseVersion = 51
         ImportedPlaylistTrack::class,
         SongEdit::class,
         PlaylistTransition::class,
+        ListeningSignalEntity::class,
     ],
     views = [
         SortedSongArtistMap::class,
@@ -155,6 +161,7 @@ const val MusicDatabaseVersion = 51
 abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
     abstract val speedDialDao: SpeedDialDao
+    abstract val listeningSignalDao: ListeningSignalDao
 
     companion object {
         const val DB_NAME = "mochy.db"
@@ -210,6 +217,7 @@ val AllMigrations: Array<Migration>
         MIGRATION_48_49,
         MIGRATION_49_50,
         MIGRATION_50_51,
+        MIGRATION_51_52,
     )
 
 val MIGRATION_1_2 =
@@ -1020,5 +1028,29 @@ val MIGRATION_50_51 =
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_event_timestamp` ON `event` (`timestamp`)")
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_event_timestamp_songId` ON `event` (`timestamp`, `songId`)")
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_event_timestamp` ON `playlist_event` (`timestamp`)")
+        }
+    }
+
+val MIGRATION_51_52 =
+    object : Migration(51, 52) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // BetterCue local implicit-feedback signals table (no FK so streaming tracks not yet in `song` can be recorded)
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `listening_signals` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`songId` TEXT NOT NULL, " +
+                    "`artistIds` TEXT NOT NULL, " +
+                    "`artistNames` TEXT NOT NULL, " +
+                    "`genres` TEXT NOT NULL, " +
+                    "`completionRatio` REAL NOT NULL, " +
+                    "`isEarlySkip` INTEGER NOT NULL, " +
+                    "`isManualPick` INTEGER NOT NULL, " +
+                    "`timestamp` INTEGER NOT NULL, " +
+                    "`timeBucket` TEXT NOT NULL" +
+                    ")",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_signals_songId` ON `listening_signals` (`songId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_signals_timestamp` ON `listening_signals` (`timestamp`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_signals_timeBucket` ON `listening_signals` (`timeBucket`)")
         }
     }

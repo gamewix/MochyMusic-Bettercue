@@ -250,6 +250,10 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Seconds on mobile data", "Playback", PlaybackSettingsRoute, "preload prefetch seconds mobile cellular data metered"),
     SettingsEntry("Don't skip on failure", "Playback", PlaybackSettingsRoute, "fail stream error stay skip"),
     SettingsEntry("Skip timeout failure", "Playback", PlaybackSettingsRoute, "skip timeout seconds failed stream"),
+    SettingsEntry("BetterCue (Local Algorithm)", "Playback", PlaybackSettingsRoute, "bettercue local recommender algorithm radio up next discovery privacy"),
+    SettingsEntry("Comfort vs. Discovery", "Playback", PlaybackSettingsRoute, "bettercue exploration comfort deepening discovery slider mix"),
+    SettingsEntry("Penalize early skips", "Playback", PlaybackSettingsRoute, "bettercue skip penalty early skip affinity"),
+    SettingsEntry("Reset BetterCue profile", "Playback", PlaybackSettingsRoute, "bettercue reset clear signals profile local data"),
 
     // Now playing
     SettingsEntry("Now playing", "Now playing", NowPlayingSettingsRoute, "player lyrics video canvas badge format"),

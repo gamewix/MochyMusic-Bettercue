@@ -1,0 +1,23 @@
+<resources>
+    <string name="bettercue_section_title">BetterCue (Algoritmo Local)</string>
+    <string name="bettercue_enable_title">Activar BetterCue</string>
+    <string name="bettercue_enable_desc">Motor local y privado para Radio y Up Next según tu historial en este dispositivo</string>
+    <string name="bettercue_exploration_title">Confort vs. Descubrimiento</string>
+    <string name="bettercue_exploration_desc">Mezcla actual: Confort %1$d%% · Profundización %2$d%% · Descubrimiento %3$d%%</string>
+    <string name="bettercue_exploration_value">%1$d%%</string>
+    <string name="bettercue_penalize_skips_title">Penalizar skips tempranos</string>
+    <string name="bettercue_penalize_skips_desc">Reduce la afinidad de canciones y artistas saltados antes de 20 s o &lt;15%</string>
+    <string name="bettercue_summary_title">Señales locales recopiladas</string>
+    <string name="bettercue_summary_empty">Sin señales aún. Reproduce música para entrenar tu perfil local (%1$s).</string>
+    <string name="bettercue_summary_value">%1$d señales · %2$d canciones · %3$d skips tempranos · Franja: %4$s</string>
+    <string name="bettercue_bucket_morning">Mañana</string>
+    <string name="bettercue_bucket_afternoon">Tarde</string>
+    <string name="bettercue_bucket_night">Noche</string>
+    <string name="bettercue_bucket_late_night">Madrugada</string>
+    <string name="bettercue_reset_title">Resetear perfil local</string>
+    <string name="bettercue_reset_desc">Borra todas las señales guardadas por BetterCue en este dispositivo</string>
+    <string name="bettercue_reset_dialog_title">¿Resetear perfil de BetterCue?</string>
+    <string name="bettercue_reset_dialog_body">Se eliminarán permanentemente todas las señales locales de escucha recopiladas. Tu biblioteca, favoritos e historial general no se tocarán.</string>
+    <string name="bettercue_reset_confirm">Resetear</string>
+    <string name="bettercue_reset_cancel">Cancelar</string>
+</resources>
