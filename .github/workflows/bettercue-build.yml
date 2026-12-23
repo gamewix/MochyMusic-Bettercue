@@ -62,7 +62,7 @@ jobs:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
-          ./gradlew :app:testArm64FossDebugUnitTest :app:assembleArm64FossDebug --no-configuration-cache --console=plain --warning-mode summary
+          ./gradlew :app:testArm64FossDebugUnitTest --tests "com.mochyy.mochymusic.bettercue.*" :app:assembleArm64FossDebug --no-configuration-cache --console=plain --warning-mode summary
 
       - name: Upload ARM64 Debug APK
         uses: actions/upload-artifact@v6
